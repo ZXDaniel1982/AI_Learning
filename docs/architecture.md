@@ -1,7 +1,7 @@
 # Home Media Server — System Architecture
 
-**Version:** 1.4
-**Last Updated:** 2026-10-19
+**Version:** 1.5
+**Last Updated:** 2026-11-03
 
 ---
 
@@ -109,10 +109,17 @@ The system is designed for personal use within a home network and does **not** r
 │   ├── movies/
 │   │   └── MovieName (Year)/
 │   │       └── MovieName (Year) - 1080p.mp4
-│   └── tvshows/
-│       └── SeriesName (Year)/
-│           └── Season 01/
-│               └── SeriesName - S01E01 - EpisodeTitle.mp4
+│   ├── tvshows/
+│   │   └── SeriesName (Year)/
+│   │       └── Season 01/
+│   │           └── SeriesName - S01E01 - EpisodeTitle.mp4
+│   ├── kids/
+│   │   ├── movies/
+│   │   └── tvshows/
+│   ├── private/
+│   │   └── tvshows/
+│   └── shared/
+│       └── tvshows/      # Titles shared across all household users
 ├── jellyfin/
 │   ├── config/           # Jellyfin database, metadata, user settings
 │   └── cache/            # Image cache, temporary files (no transcoding)
@@ -171,8 +178,18 @@ Transcoding is disabled inside Jellyfin (Dashboard → Playback → Transcoding 
 
 - **Libraries:**  
   - Movies → `/media/movies`  
-  - TV Shows → `/media/tvshows`  
+  - Shows → `/media/tvshows`  
+  - Kids Movies → `/media/kids/movies`  
+  - Kids Shows → `/media/kids/tvshows`  
+  - Private Shows → `/media/private/tvshows`  
+  - Shared Shows → `/media/shared/tvshows`  
   `/media` maps to `/mnt/ssd/media` on the host (files staged for streaming from the HDD archive).
+
+- **Per-user library access:**  
+  Jellyfin grants access per library, not per item. `dzhang` is the administrator
+  and can see every library. `lily` has Movies, Shows, and Shared Shows; `anna`
+  has Kids Movies, Kids Shows, and Shared Shows. A title that must be visible to everyone is moved
+  into Shared Shows instead of widening access to a whole library.
 
 - **Authentication:**  
   Jellyfin manages user accounts. Access tokens are obtained via `/Users/AuthenticateByName`.
@@ -351,6 +368,7 @@ full design.
 | Caddy as reverse proxy | Easy HTTPS, automatic mDNS support, lightweight. |
 | SQLite (inside Jellyfin) | Adequate for home scale; no external database needed. |
 | Handle orientation config changes in the Activity | Forcing landscape for fullscreen would otherwise recreate the Activity and rebuild ExoPlayer at the stale saved resume position; declaring the config changes keeps playback continuous and preserves fullscreen across episodes. |
+| Share selected titles through a dedicated library | Jellyfin grants access per library, not per item; a separate Shared Shows library exposes only the intended titles without opening the rest of Shows to every user. |
 
 ---
 
